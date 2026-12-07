@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#5b3a24">
+<title>Tukmin 原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="地圖"></div>
+
+<header class="hud" aria-live="polite">
+  <div class="steps"><span id="stepCount">0</span><small>步</small></div>
+  <div class="chips">
+    <span class="chip" title="花瓣"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2c3 3 3 7 0 10C7 9 7 5 10 2z" fill="#f27ba6"/><path d="M10 12c-4 0-6 2-7 5 3 0 6-1 7-5zm0 0c4 0 6 2 7 5-3 0-6-1-7-5z" fill="#6fa34b"/></svg><b id="petalCount">0</b><span class="sr">花瓣</span></span>
+    <span class="chip" title="花精華"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 15 10a5 5 0 1 1-10 0z" fill="#f6c343"/><circle cx="8" cy="12" r="1.6" fill="#fff8"/></svg><b id="essenceCount">0</b><span class="sr">花精華</span></span>
+  </div>
+</header>
+
+<div class="fabs">
+  <button id="gpsBtn" class="fab" aria-pressed="false" title="用真實定位">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="sr">用真實定位</span>
+  </button>
+  <button id="partyBtn" class="fab" title="我的 Tukmin">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="7" ry="7" fill="currentColor"/><circle cx="7" cy="8" r="2.4" fill="currentColor"/><circle cx="17" cy="8" r="2.4" fill="currentColor"/><circle cx="12" cy="5" r="2.6" fill="#f27ba6"/></svg>
+    <span class="sr">我的 Tukmin</span>
+  </button>
+</div>
+
+<section class="mound" aria-label="土丘">
+  <svg class="mound-art" viewBox="0 0 120 70" aria-hidden="true">
+    <ellipse cx="60" cy="64" rx="56" ry="6" fill="#00000022"/>
+    <path id="moundPath" fill="#7a4e2d"/>
+    <path id="moundTop" fill="#94643c"/>
+    <ellipse id="moundHole" cx="60" cy="60" rx="10" ry="3.5" fill="#2e1e14"/>
+  </svg>
+  <div class="mound-text">
+    <p id="moundLabel">土丘</p>
+    <div class="bar"><i id="moundBar"></i></div>
+  </div>
+  <button id="digBtn" class="dig" disabled>挖出來</button>
+</section>
+
+<div id="toast" class="toast" role="status"></div>
+
+<dialog id="sheet" class="sheet">
+  <form method="dialog" class="sheet-close"><button aria-label="關閉">×</button></form>
+  <div id="sheetBody"></div>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

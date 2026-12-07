@@ -1,0 +1,186 @@
+:root {
+  --soil: #5b3a24;
+  --soil-hi: #94643c;
+  --burrow: #2e1e14;
+  --petal: #f27ba6;
+  --leaf: #6fa34b;
+  --paper: #f3f7ec;
+  --sun: #f6c343;
+  font-family: 'Huninn', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  color: var(--burrow);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--petal); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* 地圖：把街道圖磚調成淡淡的草地色，讓角色跳出來 */
+#map { position: fixed; inset: 0; background: #e4eedb; }
+.leaflet-tile-pane { filter: saturate(.45) sepia(.25) hue-rotate(40deg) brightness(1.06) contrast(.92); }
+.leaflet-control-attribution { font-size: 10px; background: #fff9 !important; }
+.leaflet-control-zoom { display: none; }
+
+/* 上方 HUD */
+.hud {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 500;
+  display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none;
+}
+.steps {
+  background: var(--soil); color: var(--paper);
+  padding: 6px 18px 8px 16px; border-radius: 22px 28px 26px 18px / 24px 20px 28px 22px;
+  box-shadow: 0 3px 0 var(--burrow);
+  display: flex; align-items: baseline; gap: 4px;
+}
+.steps span { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.steps small { font-size: 15px; opacity: .8; }
+.chips { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.chip {
+  display: flex; align-items: center; gap: 4px; background: #fffdf8; padding: 3px 10px 3px 6px;
+  border-radius: 999px; box-shadow: 0 2px 0 #0002; font-size: 16px;
+}
+.chip svg { width: 20px; height: 20px; }
+
+/* 右側按鈕 */
+.fabs { position: fixed; right: 12px; bottom: 150px; z-index: 500; display: flex; flex-direction: column; gap: 10px; }
+.fab {
+  width: 52px; height: 52px; border-radius: 50%; border: 0; background: #fffdf8; color: var(--soil);
+  box-shadow: 0 3px 0 #0003; display: grid; place-items: center;
+}
+.fab svg { width: 28px; height: 28px; }
+.fab[aria-pressed="true"] { background: var(--leaf); color: #fff; }
+
+/* 下方土丘：土壤剖面的波浪邊 */
+.mound {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 500;
+  background: var(--soil); color: var(--paper);
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px;
+}
+.mound::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -13px; height: 14px;
+  background: radial-gradient(circle at 12px 14px, var(--soil) 12px, transparent 12.5px) 0 0 / 24px 14px repeat-x;
+}
+.mound-art { width: 96px; height: 56px; overflow: visible; }
+.mound-art.ready { animation: wobble 1s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes wobble { 0%,100% { transform: scale(1,1) } 30% { transform: scale(1.05,.95) } 60% { transform: scale(.97,1.04) } }
+.mound-text p { margin: 0 0 6px; font-size: 16px; }
+.bar { height: 10px; background: var(--burrow); border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--sun); border-radius: 6px; transition: width .4s; }
+.dig {
+  border: 0; border-radius: 16px 20px 18px 14px; padding: 12px 16px; font-size: 17px;
+  background: var(--sun); color: var(--burrow); box-shadow: 0 3px 0 #a8801a;
+}
+.dig:disabled { background: #7a5a43; color: #c9b39f; box-shadow: none; cursor: default; }
+
+/* 提示 */
+.toast {
+  position: fixed; left: 50%; top: 90px; transform: translate(-50%, -10px); z-index: 600;
+  background: #fffdf8; padding: 8px 16px; border-radius: 14px; box-shadow: 0 3px 0 #0002;
+  font-size: 16px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; max-width: 86vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 底部彈出面板 */
+.sheet {
+  border: 0; padding: 18px 18px 24px; width: min(480px, 100vw); max-width: 100vw; margin: auto auto 0;
+  border-radius: 24px 24px 0 0; background: var(--paper); color: var(--burrow);
+}
+.sheet::backdrop { background: #2e1e1466; }
+.sheet-close { position: absolute; right: 10px; top: 6px; }
+.sheet-close button { border: 0; background: none; font-size: 28px; line-height: 1; padding: 4px 8px; }
+.sheet h2 { margin: 0 0 2px; font-size: 22px; font-weight: 400; }
+.sheet .sub { margin: 0 0 12px; opacity: .7; }
+.sheet .stage { display: flex; gap: 6px; margin: 10px 0 14px; }
+.sheet .stage span { flex: 1; text-align: center; padding: 6px 0; border-radius: 10px; background: #e2e8d8; font-size: 15px; }
+.sheet .stage span.on { background: var(--leaf); color: #fff; }
+.sheet .big { display: block; width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 18px; background: var(--sun); box-shadow: 0 3px 0 #a8801a; }
+.sheet .big:disabled { background: #d9d4c7; box-shadow: none; color: #8a8478; }
+.sheet .hero { width: 150px; height: 170px; display: block; margin: 0 auto; }
+.party { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.party button { width: 100%; border: 0; background: #e8eedf; border-radius: 16px; padding: 6px 4px 8px; font-size: 14px; }
+.party svg { width: 64px; height: 72px; display: block; margin: 0 auto; }
+.pop-stage { position: relative; height: 190px; overflow: hidden; }
+.pop-stage .tk { position: absolute; left: 50%; bottom: 18px; width: 140px; height: 160px; transform: translateX(-50%); }
+.pop-stage .hole { position: absolute; left: 50%; bottom: 10px; width: 150px; height: 36px; transform: translateX(-50%); border-radius: 50%; background: var(--burrow); box-shadow: 0 -6px 0 var(--soil-hi) inset; }
+.pop-stage .hole.front { clip-path: inset(50% 0 0 0); z-index: 2; background: var(--soil-hi); box-shadow: none; }
+
+/* 地圖上的角色與花 */
+.tk-marker { background: none; border: 0; }
+.tk-marker .tk { width: 56px; height: 64px; display: block; overflow: visible; }
+.me-marker { background: none; border: 0; }
+.me-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--petal); border: 4px solid #fff; box-shadow: 0 0 0 6px #f27ba644, 0 2px 4px #0004; }
+.trail-flower { background: none; border: 0; }
+.trail-flower svg { width: 22px; height: 22px; display: block; animation: sprout .5s cubic-bezier(.3,1.6,.5,1) both; transform-origin: 50% 100%; }
+@keyframes sprout { from { transform: scale(0) } }
+
+/* ===== 骨架動作 ===== */
+.tk .rig, .tk [class^="p-"] { transform-box: fill-box; }
+.tk .rig { transform-origin: 50% 100%; }
+.tk .p-body { transform-origin: 50% 100%; }
+.tk .p-head { transform-origin: 50% 95%; }
+.tk .p-earL, .tk .p-earR { transform-origin: 50% 90%; }
+.tk .p-armL { transform-origin: 70% 10%; }
+.tk .p-armR { transform-origin: 30% 10%; }
+.tk .p-legL, .tk .p-legR { transform-origin: 50% 20%; }
+.tk .p-tail { transform-origin: 0% 50%; }
+.tk .p-flower { transform-origin: 50% 100%; animation: sway 1.8s ease-in-out infinite var(--d, 0s); }
+.tk .eyes-shut, .tk .fx-dirt, .tk .fx-z { display: none; }
+.tk .fx-dirt, .tk .fx-z { transform-box: fill-box; }
+
+@keyframes sway { 0%,100% { transform: rotate(-7deg) } 50% { transform: rotate(7deg) } }
+@keyframes breathe { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.02,.98) } }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes swingA { 0%,100% { transform: rotate(-24deg) } 50% { transform: rotate(24deg) } }
+@keyframes swingB { 0%,100% { transform: rotate(24deg) } 50% { transform: rotate(-24deg) } }
+@keyframes wag { 0%,100% { transform: rotate(-12deg) } 50% { transform: rotate(14deg) } }
+@keyframes look { 0%,20% { transform: rotate(0) } 35%,55% { transform: rotate(-10deg) } 70%,90% { transform: rotate(10deg) } 100% { transform: rotate(0) } }
+@keyframes digArm { 0%,100% { transform: rotate(-60deg) } 50% { transform: rotate(20deg) } }
+@keyframes dirt { 0% { transform: translate(0,0); opacity: 1 } 100% { transform: translate(var(--dx, -14px), -26px); opacity: 0 } }
+@keyframes wave { 0%,100% { transform: rotate(-150deg) } 50% { transform: rotate(-115deg) } }
+@keyframes hop { 0%,100% { transform: translateY(0) scale(1.08,.9) } 15% { transform: translateY(0) scale(.94,1.08) } 50% { transform: translateY(-22px) scale(.96,1.05) } 85% { transform: translateY(0) scale(1.05,.95) } }
+@keyframes zfloat { 0% { transform: translate(0,6px); opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(8px,-12px); opacity: 0 } }
+@keyframes popup { 0% { transform: translateY(120%) } 60% { transform: translateY(-12%) scale(.95,1.08) } 80% { transform: translateY(0) scale(1.06,.94) } 100% { transform: translateY(0) } }
+
+/* 待機 */
+.tk.act-idle .p-body { animation: breathe 1.8s ease-in-out infinite var(--d, 0s); }
+.tk.act-idle .p-tail { animation: wag 2.4s ease-in-out infinite var(--d, 0s); }
+/* 走路 */
+.tk.act-walk .rig { animation: bob .36s ease-in-out infinite var(--d, 0s); }
+.tk.act-walk .p-legL, .tk.act-walk .p-armR { animation: swingA .36s ease-in-out infinite var(--d, 0s); }
+.tk.act-walk .p-legR, .tk.act-walk .p-armL { animation: swingB .36s ease-in-out infinite var(--d, 0s); }
+.tk.act-walk .p-tail { animation: wag .36s ease-in-out infinite var(--d, 0s); }
+.tk.act-walk .p-flower { animation-duration: .72s; }
+/* 哨兵站立：身體拉高、左右張望 */
+.tk.act-lookout .rig { transform: scale(.94, 1.1); transition: transform .3s; }
+.tk.act-lookout .p-head { animation: look 3s ease-in-out infinite var(--d, 0s); }
+.tk.act-lookout .p-armL { transform: rotate(40deg); }
+.tk.act-lookout .p-armR { transform: rotate(-40deg); }
+/* 挖土 */
+.tk.act-dig .rig { transform: rotate(10deg) translateY(4px); }
+.tk.act-dig .p-armL { animation: digArm .22s linear infinite; }
+.tk.act-dig .p-armR { animation: digArm .22s linear infinite .11s; }
+.tk.act-dig .fx-dirt { display: inline; }
+.tk.act-dig .fx-dirt circle { animation: dirt .5s ease-out infinite; transform-box: fill-box; }
+.tk.act-dig .fx-dirt circle:nth-child(2) { --dx: 12px; animation-delay: .17s; }
+.tk.act-dig .fx-dirt circle:nth-child(3) { --dx: -4px; animation-delay: .33s; }
+/* 揮手 */
+.tk.act-wave .p-armR { animation: wave .3s ease-in-out infinite; }
+.tk.act-wave .eyes-open { display: none; }
+.tk.act-wave .eyes-shut { display: inline; }
+/* 跳起來歡呼 */
+.tk.act-jump .rig { animation: hop .55s ease-in-out infinite; }
+.tk.act-jump .p-armL { transform: rotate(130deg); }
+.tk.act-jump .p-armR { transform: rotate(-130deg); }
+/* 睡覺 */
+.tk.act-sleep .rig { transform: scale(1.06, .9); }
+.tk.act-sleep .eyes-open { display: none; }
+.tk.act-sleep .eyes-shut, .tk.act-sleep .fx-z { display: inline; }
+.tk.act-sleep .fx-z { animation: zfloat 2s ease-in infinite; }
+.tk.act-sleep .p-flower { animation-duration: 4s; }
+/* 從洞口冒出來 */
+.tk.act-pop .rig { animation: popup .9s cubic-bezier(.3,1.2,.5,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tk *, .mound-art.ready, .trail-flower svg { animation: none !important; transition: none !important; }
+}
